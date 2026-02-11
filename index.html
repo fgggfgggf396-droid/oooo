@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>شيعة كلاسيكو | خفيف برق</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body { background: #0a0f1e; color: white; font-family: system-ui, sans-serif; margin: 0; padding: 0; }
+        .glass { background: rgba(255,255,255,0.05); backdrop-filter: blur(8px); border: 1px solid rgba(255,255,255,0.1); }
+        canvas { display: block; width: 100%; height: auto; border-radius: 20px; border: 3px solid white; touch-action: none; }
+        .btn { background: #1e293b; border-radius: 40px; padding: 10px 16px; font-weight: 600; transition: 0.05s; }
+        .btn:active { transform: scale(0.96); background: #2d3a4f; }
+        .hidden { display: none !important; }
+        #chatMessages { 
+            scrollbar-width: thin; 
+            scrollbar-color: #4ade80 #1e293b;
+            height: 65vh;
+            overflow-y: auto;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+        }
+    </style>
+</head>
+<body class="p-2 flex flex-col items-center min-h-screen">
+
+    <!-- شاشة الدخول -->
+    <div id="entryScreen" class="fixed inset-0 bg-black/95 z-50 flex items-center justify-center p-4">
+        <div class="glass p-6 rounded-3xl max-w-sm w-full text-center border border-emerald-500/60">
+            <h1 class="text-4xl font-black text-emerald-400 mb-1">⚔️ كلاسيكو خفيف</h1>
+            <p class="text-white/60 mb-3">برشلونة 🔵🔴 vs ريال مدريد ⚪</p>
+            <input id="userName" type="text" placeholder="اسمك" maxlength="12" class="w-full bg-white/10 border border-white/20 rounded-full px-5 py-2 mb-4 text-center text-white text-lg outline-none focus:border-emerald-400">
+            
+            <p class="text-sm text-white/50 mb-2">اختر فريقك</p>
+            <div class="grid grid-cols-2 gap-3 mb-5">
+                <button onclick="setTeam('barca')" class="glass p-2 rounded-2xl border-2 border-blue-600 flex flex-col items-center" id="teamBarcaBtn">
+                    <span class="text-4xl mb-1">🔵🔴</span>
+                    <span class="text-sm font-bold text-blue-400">برشلونة</span>
+                </button>
+                <button onclick="setTeam('madrid')" class="glass p-2 rounded-2xl border-2 border-white/30 flex flex-col items-center" id="teamMadridBtn">
+                    <span class="text-4xl mb-1">⚪</span>
+                    <span class="text-sm font-bold text-white">ريال مدريد</span>
+                </button>
+            </div>
+
+            <button onclick="enterApp()" class="w-full bg-emerald-600 py-3 rounded-full text-xl font-bold shadow-lg">🔰 دخول</button>
+        </div>
+    </div>
+
+    <!-- الهيدر -->
+    <header class="w-full max-w-lg glass p-2 rounded-2xl mb-2 flex justify-between items-center sticky top-0 z-40">
+        <div class="flex gap-1">
+            <button onclick="switchTab('chat')" class="p-2 bg-emerald-500/20 rounded-lg text-xl">💬</button>
+            <button onclick="switchTab('penalty')" class="p-2 bg-yellow-500/30 rounded-lg text-xl">⚽</button>
+            <button onclick="switchTab('arena')" class="p-2 bg-red-500/20 rounded-lg text-xl">🥊</button>
+            <button onclick="switchTab('draw')" class="p-2 bg-purple-500/20 rounded-lg text-xl">🎨</button>
+        </div>
+        <div class="flex items-center gap-2">
+            <span id="headerEmoji" class="text-2xl">😇</span>
+            <span id="headerName" class="text-sm font-bold text-emerald-300">ضيف</span>
+            <span id="headerTeam" class="text-xs bg-black/40 px-2 py-1 rounded-full">🔵🔴</span>
+        </div>
+    </header>
+
+    <!-- ========== الدردشة – آخر رسالة في الأسفل فوراً ========= -->
+    <main id="tab-chat" class="w-full max-w-lg flex-1 flex flex-col">
+        <div id="chatMessages" class="flex-1 glass rounded-2xl mb-2 overflow-y-auto"></div>
+        <div class="flex gap-2">
+            <input id="chatInput" type="text" placeholder="اكتب رسالة..." class="flex-1 bg-white/10 rounded-full px-4 py-2 outline-none text-white">
+            <button onclick="sendMessage()" class="bg-emerald-500 px-5 rounded-full text-2xl shadow-lg">🚀</button>
+        </div>
+    </main>
+
+    <!-- ========== بينالتي ========= -->
+    <main id="tab-penalty" class="hidden w-full max-w-lg flex flex-col items-center">
+        <div class="glass w-full p-2 rounded-2xl mb-2 flex justify-between text-sm">
+            <span id="penaltyStatus">⏳ انتظر لاعبين...</span>
+            <span id="penaltyScore" class="font-bold text-yellow-400">🔵🔴 0 : 0 ⚪</span>
+        </div>
+        <div class="w-full glass p-2 rounded-2xl mb-2 flex justify-around">
+            <button onclick="claimRole('gk')" class="bg-blue-900/60 px-4 py-1 rounded-full border border-blue-400 text-sm">🧤 حارس</button>
+            <button onclick="claimRole('striker')" class="bg-orange-900/60 px-4 py-1 rounded-full border border-orange-400 text-sm">👟 مسدد</button>
+            <button onclick="resetPenaltyMatch()" class="bg-slate-700 px-3 py-1 rounded-full text-xs">🔄</button>
+        </div>
+        <canvas id="penaltyCanvas" width="320" height="350" class="bg-green-800 mb-2"></canvas>
+        <div id="gkPanel" class="hidden w-full glass p-2 rounded-2xl flex justify-between items-center">
+            <span>🧤 تحرك:</span>
+            <div>
+                <button onpointerdown="moveGk(-20)" class="bg-slate-700 px-4 py-1 rounded-r-lg text-2xl">⬅️</button>
+                <button onpointerdown="moveGk(20)" class="bg-slate-700 px-4 py-1 rounded-l-lg text-2xl">➡️</button>
+            </div>
+        </div>
+        <div id="strikerPanel" class="hidden w-full glass p-2 rounded-2xl text-center">
+            <p class="text-orange-300 text-sm">👟 اضغط وسحب على الملعب للتسديد</p>
+        </div>
+        <div id="spectatorPanel" class="w-full glass p-2 rounded-2xl text-center text-white/50 text-sm hidden">👀 متفرج</div>
+    </main>
+
+    <!-- ========== حلبة ========= -->
+    <main id="tab-arena" class="hidden w-full max-w-lg flex flex-col items-center">
+        <div class="w-full flex justify-between items-center mb-1">
+            <span class="text-sm text-emerald-400">🥊 حلبة الصدام</span>
+            <button onclick="cleanArena()" class="bg-red-700/60 px-3 py-1 rounded-full text-xs border border-red-400">🧹 تنظيف</button>
+        </div>
+        <canvas id="arenaCanvas" width="320" height="320" class="bg-slate-800 rounded-3xl mb-2 border-4 border-emerald-500/50"></canvas>
+        <div class="grid grid-cols-3 gap-2 w-64">
+            <div></div><button onpointerdown="moveArena(0,-15)" class="bg-slate-700 p-3 text-3xl rounded-2xl">⬆️</button><div></div>
+            <button onpointerdown="moveArena(-15,0)" class="bg-slate-700 p-3 text-3xl rounded-2xl">⬅️</button>
+            <button onclick="arenaAttack()" class="bg-orange-600 p-3 text-3xl rounded-2xl">💥</button>
+            <button onpointerdown="moveArena(15,0)" class="bg-slate-700 p-3 text-3xl rounded-2xl">➡️</button>
+            <div></div><button onpointerdown="moveArena(0,15)" class="bg-slate-700 p-3 text-3xl rounded-2xl">⬇️</button><div></div>
+        </div>
+    </main>
+
+    <!-- ========== رسم جماعي – متواصل ========= -->
+    <main id="tab-draw" class="hidden w-full max-w-lg flex flex-col items-center">
+        <canvas id="drawCanvas" width="300" height="350" class="bg-white rounded-2xl border-4 border-white/30 mb-2"></canvas>
+        <div class="flex gap-3 items-center">
+            <input type="color" id="drawColor" value="#ff0000" class="w-10 h-10 rounded-full border-2 border-white">
+            <button onclick="clearDrawing()" class="bg-red-600 px-5 py-1 rounded-full text-lg">🧽 مسح</button>
+        </div>
+    </main>
+
+    <script type="module">
+        // *************** شيعة كلاسيكو – النسخة الخارقة في الخفة ***************
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.0/firebase-app.js";
+        import { getDatabase, ref, set, onValue, push, onChildAdded, update, onDisconnect, remove, query, limitToLast } from "https://www.gstatic.com/firebasejs/10.7.0/firebase-database.js";
+
+        // ---------- إعداد Firebase ----------
+        const config = {
+            apiKey: "AIzaSyBb9fmPIPOOxGpSVXQhSplxpihhWMH1eL0",
+            databaseURL: "https://shiaapp-9e42a-default-rtdb.firebaseio.com",
+            projectId: "shiaapp-9e42a"
+        };
+        const app = initializeApp(config);
+        const db = getDatabase(app);
+
+        // ---------- بيانات المستخدم ----------
+        const myId = 'U' + Date.now() + Math.random().toString(36).substring(2,5);
+        let myName = '';
+        let myEmoji = '😇';
+        let myTeam = 'barca';
+        let myRole = null;
+
+        // ---------- عناصر ومراجع ----------
+        const chatMessagesDiv = document.getElementById('chatMessages');
+        const chatRef = ref(db, 'chat');
+        const penaltyRef = ref(db, 'penalty');
+        const arenaRef = ref(db, 'arena');
+        const drawRef = ref(db, 'draw');
+
+        // ---------- متغيرات الألعاب ----------
+        let match = { gk: null, striker: null, ball: { x:160, y:270, vx:0, vy:0, active:false }, score: { barca:0, madrid:0 } };
+        let localBall = { x:160, y:270, vx:0, vy:0, active:false };
+        let arenaPlayers = {};
+        let arenaMoveTimer = null;
+        let drawTimer = null, isDrawing = false, lastPoint = null;
+        let penaltyFrame = null, arenaFrame = null;
+
+        // ---------- 1. دخول واختيار فريق ----------
+        window.setTeam = (team) => {
+            myTeam = team;
+            document.getElementById('teamBarcaBtn').classList.toggle('border-blue-600', team==='barca');
+            document.getElementById('teamMadridBtn').classList.toggle('border-white', team==='madrid');
+        };
+        window.setEmoji = (emoji) => { myEmoji = emoji; document.getElementById('headerEmoji').innerText = emoji; };
+        window.enterApp = () => {
+            myName = document.getElementById('userName').value.trim() || 'شيعي';
+            document.getElementById('headerName').innerText = myName;
+            document.getElementById('headerTeam').innerHTML = myTeam==='barca' ? '🔵🔴' : '⚪';
+            document.getElementById('entryScreen').style.display = 'none';
+            
+            // تسجيل في الساحة + حذف تلقائي عند الخروج
+            const arenaEntry = { x:160, y:160, name:myName, emoji:myEmoji, team:myTeam, score:0, id:myId };
+            set(ref(db, `arena/${myId}`), arenaEntry);
+            onDisconnect(ref(db, `arena/${myId}`)).remove();
+            
+            switchTab('chat');
+        };
+
+        // ---------- 2. الدردشة – أحدث الرسائل في الأسفل فوراً ----------
+        const loadLastMessages = query(chatRef, limitToLast(30));
+        onChildAdded(loadLastMessages, (snap) => {
+            const msg = snap.val();
+            if (!msg) return;
+            addMessage(msg, false);
+        });
+        onChildAdded(chatRef, (snap) => {
+            const msg = snap.val();
+            if (!msg) return;
+            addMessage(msg, true);
+        });
+
+        function addMessage(msg, isNew) {
+            const div = document.createElement('div');
+            div.className = 'glass p-2 rounded-lg text-xs flex gap-2 items-center mb-1';
+            let teamIcon = msg.team === 'barca' ? '🔵🔴' : msg.team === 'madrid' ? '⚪' : '💬';
+            div.innerHTML = `<span class="text-2xl">${msg.emoji||'💬'}</span>
+                <span class="font-bold text-emerald-300">${msg.name||'?'}:</span>
+                <span class="text-white/90">${msg.text}</span>
+                <span class="text-[10px] text-white/30 mr-auto">${teamIcon}</span>`;
+            chatMessagesDiv.appendChild(div);
+            if (isNew) chatMessagesDiv.scrollTop = chatMessagesDiv.scrollHeight;
+        }
+
+        // عند فتح تبويب الدردشة – ننزل لآخر رسالة
+        function scrollChatToBottom() {
+            setTimeout(() => chatMessagesDiv.scrollTop = chatMessagesDiv.scrollHeight, 20);
+        }
+
+        window.sendMessage = () => {
+            const inp = document.getElementById('chatInput');
+            const txt = inp.value.trim();
+            if (!txt) return;
+            push(chatRef, { name: myName, emoji: myEmoji, team: myTeam, text: txt, time: Date.now() });
+            inp.value = '';
+        };
+
+        // ---------- 3. بينالتي – فيزياء محلية خفيفة ----------
+        onValue(penaltyRef, (snap) => {
+            match = snap.val() || { gk: null, striker: null, ball: { x:160, y:270, vx:0, vy:0, active:false }, score: { barca:0, madrid:0 } };
+            if (match.ball.active) localBall = { ...match.ball };
+            else localBall = { x:160, y:270, vx:0, vy:0, active:false };
+            updatePenaltyUI();
+        });
+
+        window.claimRole = (role) => {
+            if (role === 'gk' && !match.gk) { myRole='gk'; set(ref(db, 'penalty/gk'), { id:myId, name:myName, team:myTeam, x:160 }); }
+            else if (role === 'striker' && !match.striker) { myRole='striker'; set(ref(db, 'penalty/striker'), { id:myId, name:myName, team:myTeam, x:160, y:270 }); }
+        };
+        window.moveGk = (dx) => {
+            if (!match.gk || match.gk.id !== myId) return;
+            let newX = Math.min(240, Math.max(80, (match.gk.x||160)+dx));
+            update(ref(db, 'penalty/gk'), { ...match.gk, x: newX });
+        };
+
+        // تسديدة واحدة فقط
+        let isCharging=false, power=0, powerTimer;
+        document.getElementById('penaltyCanvas').addEventListener('pointerdown', (e) => {
+            if (myRole !== 'striker' || !match.striker || match.striker.id !== myId || localBall.active) return;
+            isCharging = true; power = 0;
+            powerTimer = setInterval(() => { power = Math.min(100, power+3); }, 30);
+        });
+        document.getElementById('penaltyCanvas').addEventListener('pointerup', (e) => {
+            if (!isCharging) return;
+            clearInterval(powerTimer); isCharging = false;
+            const rect = e.target.getBoundingClientRect();
+            const sx = e.target.width/rect.width, sy = e.target.height/rect.height;
+            let tx = (e.clientX - rect.left)*sx, ty = (e.clientY - rect.top)*sy;
+            tx = Math.min(240,Math.max(80,tx)); ty = Math.min(200,Math.max(20,ty));
+            let dx = (tx-160)*0.16*(power/50), dy = (ty-270)*0.16*(power/50);
+            if (Math.abs(dx)<0.5 && Math.abs(dy)<0.5) dy = -6;
+            set(ref(db, 'penalty/ball'), { x:160, y:270, vx:dx, vy:dy, active:true });
+        });
+
+        // محاكاة الكرة محلياً
+        function simulateBall() {
+            if (!localBall.active) return;
+            localBall.x += localBall.vx; localBall.y += localBall.vy;
+            localBall.vx *= 0.985; localBall.vy *= 0.985;
+            if (localBall.x < 10 || localBall.x > 310) localBall.vx *= -0.6;
+            if (localBall.y < 5) {
+                if (localBall.x > 80 && localBall.x < 240) {
+                    let t = match.striker?.team || 'barca';
+                    if (t==='barca') match.score.barca++; else match.score.madrid++;
+                    push(chatRef, { name:'⚽', emoji:'⚽', team:'system', text: `هدف لـ ${t==='barca'?'برشلونة':'ريال مدريد'}!` });
+                    update(ref(db, 'penalty/score'), match.score);
+                    set(ref(db, 'penalty/ball'), { x:160, y:270, vx:0, vy:0, active:false });
+                    localBall.active = false;
+                } else { localBall.vy *= -0.6; localBall.y = 10; }
+            }
+            if (localBall.y > 345) { localBall.vy *= -0.6; localBall.y = 340; }
+            if (match.gk && Math.hypot(localBall.x - match.gk.x, localBall.y-45) < 30) {
+                let t = match.gk.team || 'barca';
+                if (t==='barca') match.score.barca++; else match.score.madrid++;
+                push(chatRef, { name:'🧤', emoji:'🧤', team:'system', text: `تصدي ${match.gk.name} لـ ${t==='barca'?'برشلونة':'ريال مدريد'}!` });
+                update(ref(db, 'penalty/score'), match.score);
+                set(ref(db, 'penalty/ball'), { x:160, y:270, vx:0, vy:0, active:false });
+                localBall.active = false;
+            }
+            if (Math.abs(localBall.vx) < 0.1 && Math.abs(localBall.vy) < 0.1) {
+                localBall.active = false;
+                set(ref(db, 'penalty/ball'), { x:160, y:270, vx:0, vy:0, active:false });
+            }
+        }
+
+        function drawPenalty() {
+            if (!document.getElementById('tab-penalty').classList.contains('hidden')) {
+                const pCtx = document.getElementById('penaltyCanvas').getContext('2d');
+                pCtx.clearRect(0,0,320,350);
+                pCtx.fillStyle = '#14532d'; pCtx.fillRect(0,0,320,350);
+                pCtx.strokeStyle = 'white'; pCtx.strokeRect(80,0,160,100);
+                pCtx.fillStyle = '#ffffff22'; pCtx.fillRect(110,0,100,20);
+                if (match.gk) {
+                    pCtx.font = '40px Arial'; pCtx.fillText('🧤', match.gk.x-20, 60);
+                    pCtx.font = '10px system-ui'; pCtx.fillStyle = '#ddd'; pCtx.fillText(match.gk.name, match.gk.x-30, 30);
+                    pCtx.font = '16px'; pCtx.fillText(match.gk.team==='barca'?'🔵🔴':'⚪', match.gk.x-10, 85);
+                }
+                if (match.striker) {
+                    pCtx.font = '40px Arial'; pCtx.fillText('👟', 140, 290);
+                    pCtx.font = '10px'; pCtx.fillStyle = '#ddd'; pCtx.fillText(match.striker.name, 110, 250);
+                    pCtx.font = '16px'; pCtx.fillText(match.striker.team==='barca'?'🔵🔴':'⚪', 140, 315);
+                }
+                pCtx.beginPath(); pCtx.arc(localBall.x, localBall.y, 8, 0, 2*Math.PI);
+                pCtx.fillStyle = 'white'; pCtx.shadowBlur = 6; pCtx.fill(); pCtx.shadowBlur = 0;
+                simulateBall();
+                penaltyFrame = requestAnimationFrame(drawPenalty);
+            }
+        }
+
+        function updatePenaltyUI() {
+            document.getElementById('penaltyStatus').innerText = !match.gk ? '⏳ انتظر حارس...' : !match.striker ? '⏳ انتظر مسدد...' : '⚽ ركلة جزاء!';
+            document.getElementById('penaltyScore').innerHTML = `🔵🔴 ${match.score?.barca||0} : ${match.score?.madrid||0} ⚪`;
+            document.getElementById('gkPanel').classList.toggle('hidden', !(myRole==='gk' && match.gk?.id===myId));
+            document.getElementById('strikerPanel').classList.toggle('hidden', !(myRole==='striker' && match.striker?.id===myId));
+            document.getElementById('spectatorPanel').classList.toggle('hidden', !(match.gk && match.striker && myRole && !(myRole==='gk'&&match.gk.id===myId) && !(myRole==='striker'&&match.striker.id===myId)));
+        }
+        window.resetPenaltyMatch = () => { set(penaltyRef, { gk:null, striker:null, ball:{ x:160,y:270,vx:0,vy:0,active:false }, score:{ barca:0,madrid:0 } }); myRole=null; };
+
+        // ---------- 4. حلبة مصارعة – خفيفة وسريعة ----------
+        onValue(arenaRef, (snap) => { arenaPlayers = snap.val() || {}; if (!document.getElementById('tab-arena').classList.contains('hidden')) drawArena(); });
+        window.moveArena = (dx, dy) => {
+            let me = arenaPlayers[myId] || { x:160, y:160, name:myName, emoji:myEmoji, team:myTeam, score:0 };
+            me.x = Math.min(300, Math.max(20, me.x+dx)); me.y = Math.min(300, Math.max(20, me.y+dy));
+            if (!arenaMoveTimer) { arenaMoveTimer = setTimeout(() => { set(ref(db, `arena/${myId}`), me); arenaMoveTimer = null; }, 80); }
+        };
+        window.arenaAttack = () => {
+            let me = arenaPlayers[myId]; if (!me) return;
+            for (let id in arenaPlayers) if (id !== myId) {
+                let p = arenaPlayers[id], dist = Math.hypot(p.x-me.x, p.y-me.y);
+                if (dist < 70) { let angle = Math.atan2(p.y-me.y, p.x-me.x); update(ref(db, `arena/${id}`), { x: p.x+Math.cos(angle)*50, y: p.y+Math.sin(angle)*50 }); }
+            }
+        };
+        window.cleanArena = () => { set(arenaRef, null); };
+
+        function drawArena() {
+            if (!document.getElementById('tab-arena').classList.contains('hidden')) {
+                const aCtx = document.getElementById('arenaCanvas').getContext('2d');
+                aCtx.clearRect(0,0,320,320);
+                for (let id in arenaPlayers) {
+                    let p = arenaPlayers[id];
+                    aCtx.font = '38px Arial'; aCtx.fillText(p.emoji||'👤', p.x-20, p.y+10);
+                    aCtx.font = '10px system-ui'; aCtx.fillStyle = '#ccc'; aCtx.fillText(p.name||'?', p.x-25, p.y-25);
+                    aCtx.font = '14px'; aCtx.fillStyle = p.team==='barca'?'#3b82f6':'#f97316'; aCtx.fillText(p.team==='barca'?'🔵🔴':'⚪', p.x-15, p.y-40);
+                    if (id === myId) { aCtx.strokeStyle='#4ade80'; aCtx.lineWidth=3; aCtx.strokeRect(p.x-25, p.y-35, 50, 50); }
+                    if (id!==myId && arenaPlayers[myId] && Math.hypot(p.x-arenaPlayers[myId].x, p.y-arenaPlayers[myId].y) < 40) {
+                        let newScore = (arenaPlayers[myId].score||0)+1;
+                        update(ref(db, `arena/${myId}`), { score: newScore });
+                    }
+                }
+                arenaFrame = requestAnimationFrame(drawArena);
+            }
+        }
+
+        // ---------- 5. رسم جماعي – متواصل 100% ----------
+        const dCanvas = document.getElementById('drawCanvas');
+        const dCtx = dCanvas.getContext('2d');
+        const drawColor = document.getElementById('drawColor');
+
+        onChildAdded(drawRef, (snap) => {
+            const d = snap.val(); if (!d) return;
+            if (d.clear) { dCtx.clearRect(0,0,300,350); return; }
+            if (d.uid === myId) return; // لا نرسم نقاطي أنا
+            dCtx.beginPath(); dCtx.strokeStyle = d.color; dCtx.lineWidth = 4; dCtx.lineCap = 'round';
+            dCtx.moveTo(d.lx, d.ly); dCtx.lineTo(d.x, d.y); dCtx.stroke();
+            if (d.type === 'dot') { dCtx.beginPath(); dCtx.arc(d.x, d.y, 2, 0, 2*Math.PI); dCtx.fillStyle = d.color; dCtx.fill(); }
+        });
+
+        dCanvas.addEventListener('pointerdown', (e) => {
+            isDrawing = true; e.preventDefault();
+            const r = dCanvas.getBoundingClientRect();
+            const x = (e.clientX - r.left) * (dCanvas.width / r.width);
+            const y = (e.clientY - r.top) * (dCanvas.height / r.height);
+            lastPoint = { x, y };
+            dCtx.beginPath(); dCtx.arc(x, y, 2, 0, 2*Math.PI); dCtx.fillStyle = drawColor.value; dCtx.fill();
+            push(drawRef, { x, y, lx: x, ly: y, color: drawColor.value, uid: myId, type: 'dot' });
+        });
+        dCanvas.addEventListener('pointermove', (e) => {
+            if (!isDrawing) return; e.preventDefault();
+            const r = dCanvas.getBoundingClientRect();
+            const x = (e.clientX - r.left) * (dCanvas.width / r.width);
+            const y = (e.clientY - r.top) * (dCanvas.height / r.height);
+            if (lastPoint) {
+                dCtx.beginPath(); dCtx.strokeStyle = drawColor.value; dCtx.lineWidth = 4; dCtx.lineCap = 'round';
+                dCtx.moveTo(lastPoint.x, lastPoint.y); dCtx.lineTo(x, y); dCtx.stroke();
+                if (!drawTimer) { drawTimer = setTimeout(() => { push(drawRef, { x, y, lx: lastPoint.x, ly: lastPoint.y, color: drawColor.value, uid: myId }); drawTimer = null; }, 15); }
+            }
+            lastPoint = { x, y };
+        });
+        dCanvas.addEventListener('pointerup', () => { isDrawing = false; lastPoint = null; if (drawTimer) { clearTimeout(drawTimer); drawTimer = null; } });
+        dCanvas.addEventListener('pointerleave', () => { isDrawing = false; lastPoint = null; if (drawTimer) { clearTimeout(drawTimer); drawTimer = null; } });
+        dCanvas.addEventListener('touchstart', e => e.preventDefault());
+
+        window.clearDrawing = () => { dCtx.clearRect(0,0,300,350); push(drawRef, { clear: true, uid: myId }); };
+
+        // ---------- 6. تبديل التبويبات – بدون ثقل ----------
+        window.switchTab = (tab) => {
+            document.querySelectorAll('main').forEach(m => m.classList.add('hidden'));
+            document.getElementById(`tab-${tab}`).classList.remove('hidden');
+            if (tab === 'chat') scrollChatToBottom();
+            if (tab === 'penalty') { if (penaltyFrame) cancelAnimationFrame(penaltyFrame); penaltyFrame = requestAnimationFrame(drawPenalty); }
+            if (tab === 'arena') { if (arenaFrame) cancelAnimationFrame(arenaFrame); arenaFrame = requestAnimationFrame(drawArena); }
+        };
+
+        // تعيين الفريق الافتراضي
+        window.setTeam('barca'); window.setEmoji('😇');
+    </script>
+</body>
+</html>
